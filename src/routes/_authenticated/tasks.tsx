@@ -5,9 +5,12 @@ import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Input } from "@/components/ui/input";
+import { WeeklyChart } from "@/components/weekly-chart";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  buildWeek,
   cleanTitle,
   countRemaining,
   filterTodos,
@@ -29,6 +32,16 @@ const todosQuery = queryOptions({
   },
 });
 
+const weekQuery = queryOptions({
+  queryKey: ["todos", "week"],
+  queryFn: async () => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const { data, error } = await supabase.rpc("todos_completed_per_day", { tz });
+    if (error) throw error;
+    return data;
+  },
+});
+
 const title = "My tasks — Ticked";
 const description = "Your personal to-do list.";
 
@@ -37,7 +50,11 @@ export const Route = createFileRoute("/_authenticated/tasks")({
     const show = search["show"];
     return show === "active" || show === "done" ? { show } : {};
   },
-  loader: ({ context }) => context.queryClient.ensureQueryData(todosQuery),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(todosQuery),
+      context.queryClient.ensureQueryData(weekQuery),
+    ]),
   head: () => ({
     meta: [
       { title },
@@ -79,6 +96,8 @@ function TasksPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: todos } = useSuspenseQuery(todosQuery);
+  const { data: weekRows } = useSuspenseQuery(weekQuery);
+  const week = buildWeek(weekRows, new Date());
   const [draft, setDraft] = useState("");
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: todosQuery.queryKey });
@@ -141,10 +160,11 @@ function TasksPage() {
         <Link to="/" className="font-display text-2xl font-semibold text-primary">
           Ticked
         </Link>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-1">
           <span className="hidden truncate text-sm text-muted-foreground sm:block">
             {user.email}
           </span>
+          <ThemeToggle />
           <Button variant="ghost" size="sm" onClick={() => void handleSignOut()}>
             <LogOut />
             Sign out
@@ -245,6 +265,8 @@ function TasksPage() {
           </ul>
         )}
       </section>
+
+      <WeeklyChart week={week} />
     </main>
   );
 }

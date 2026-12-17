@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       todos: {
         Row: {
+          completed_at: string | null
           created_at: string
           id: string
           is_done: boolean
@@ -24,6 +25,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          completed_at?: string | null
           created_at?: string
           id?: string
           is_done?: boolean
@@ -31,6 +33,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          completed_at?: string | null
           created_at?: string
           id?: string
           is_done?: boolean
@@ -44,7 +47,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      todos_completed_per_day: {
+        Args: { tz?: string }
+        Returns: {
+          completed: number
+          day: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
