@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 
-const title = "Ticked — a simple to-do list";
+const title = "DayTrack — a simple to-do list";
 const description =
   "Write down what you need to do, tick it off when it's done. Your list is saved to your account.";
 
@@ -36,7 +36,7 @@ function Index() {
         <ThemeToggle />
       </div>
       <div>
-        <p className="font-display text-2xl font-semibold text-primary">Ticked</p>
+        <p className="font-display text-2xl font-semibold text-primary">DayTrack</p>
         <h1 className="mt-6 font-display text-5xl leading-[1.05] font-semibold text-balance sm:text-6xl">
           Write it down. Tick it off.
         </h1>

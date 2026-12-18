@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 
-const title = "Sign in — Ticked";
+const title = "Sign in — DayTrack";
 const description = "Sign in or create an account to keep your to-do list saved.";
 
 export const Route = createFileRoute("/auth")({
@@ -116,7 +116,7 @@ function AuthPage() {
       </div>
       <div className="w-full max-w-sm">
         <Link to="/" className="font-display text-2xl font-semibold text-primary">
-          Ticked
+          DayTrack
         </Link>
 
         {confirmSentTo ? (

@@ -62,7 +62,7 @@ const monthQuery = (key: string) =>
     },
   });
 
-const title = "My tasks — Ticked";
+const title = "My tasks — DayTrack";
 const description = "Your personal to-do list.";
 
 export const Route = createFileRoute("/_authenticated/tasks")({
@@ -197,7 +197,7 @@ function TasksPage() {
     <main className="mx-auto max-w-xl px-5 py-10 sm:py-16">
       <header className="flex items-center justify-between gap-4">
         <Link to="/" className="font-display text-2xl font-semibold text-primary">
-          Ticked
+          DayTrack
         </Link>
         <div className="flex min-w-0 items-center gap-1">
           <span className="hidden truncate text-sm text-muted-foreground sm:block">
