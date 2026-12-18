@@ -47,6 +47,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      todos_completed_in_range: {
+        Args: { from_day: string; to_day: string; tz?: string }
+        Returns: {
+          completed: number
+          day: string
+        }[]
+      }
       todos_completed_per_day: {
         Args: { tz?: string }
         Returns: {

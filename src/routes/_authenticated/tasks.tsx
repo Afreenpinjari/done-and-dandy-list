@@ -1,20 +1,24 @@
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate, type ErrorComponentProps } from "@tanstack/react-router";
-import { Check, LogOut, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, LogOut, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ProgressCalendar } from "@/components/progress-calendar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Input } from "@/components/ui/input";
 import { WeeklyChart } from "@/components/weekly-chart";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  buildMonth,
   buildWeek,
   cleanTitle,
   countRemaining,
   filterTodos,
   MAX_TITLE_LENGTH,
+  resolveMonth,
+  shiftMonth,
   type TodoFilter,
 } from "@/lib/todos";
 import { cn } from "@/lib/utils";
@@ -42,18 +46,42 @@ const weekQuery = queryOptions({
   },
 });
 
+const monthQuery = (key: string) =>
+  queryOptions({
+    queryKey: ["todos", "month", key],
+    queryFn: async () => {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const range = buildMonth([], key, new Date());
+      const { data, error } = await supabase.rpc("todos_completed_in_range", {
+        from_day: range.from,
+        to_day: range.to,
+        tz,
+      });
+      if (error) throw error;
+      return data;
+    },
+  });
+
 const title = "My tasks — Ticked";
 const description = "Your personal to-do list.";
 
 export const Route = createFileRoute("/_authenticated/tasks")({
-  validateSearch: (search: Record<string, unknown>): { show?: "active" | "done" } => {
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { show?: "active" | "done"; month?: string } => {
     const show = search["show"];
-    return show === "active" || show === "done" ? { show } : {};
+    const month = search["month"];
+    return {
+      ...(show === "active" || show === "done" ? { show } : {}),
+      ...(typeof month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? { month } : {}),
+    };
   },
-  loader: ({ context }) =>
+  loaderDeps: ({ search }) => ({ month: search.month }),
+  loader: ({ context, deps }) =>
     Promise.all([
       context.queryClient.ensureQueryData(todosQuery),
       context.queryClient.ensureQueryData(weekQuery),
+      context.queryClient.ensureQueryData(monthQuery(resolveMonth(deps.month, new Date()))),
     ]),
   head: () => ({
     meta: [
@@ -89,15 +117,26 @@ const filters: { value: TodoFilter; label: string }[] = [
   { value: "done", label: "Done" },
 ];
 
+const calendarNavClass =
+  "flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+
 function TasksPage() {
   const { user } = Route.useRouteContext();
-  const { show } = Route.useSearch();
+  const { show, month: monthParam } = Route.useSearch();
   const filter: TodoFilter = show ?? "all";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: todos } = useSuspenseQuery(todosQuery);
   const { data: weekRows } = useSuspenseQuery(weekQuery);
   const week = buildWeek(weekRows, new Date());
+  const currentMonth = resolveMonth(undefined, new Date());
+  const shownMonth = resolveMonth(monthParam, new Date());
+  const { data: monthRows } = useSuspenseQuery(monthQuery(shownMonth));
+  const calendar = buildMonth(monthRows, shownMonth, new Date());
+  const monthSearch = (key: string) => ({
+    ...(show ? { show } : {}),
+    ...(key === currentMonth ? {} : { month: key }),
+  });
   const [draft, setDraft] = useState("");
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: todosQuery.queryKey });
@@ -201,7 +240,10 @@ function TasksPage() {
           <Link
             key={item.value}
             to="/tasks"
-            search={item.value === "all" ? {} : { show: item.value }}
+            search={{
+              ...(monthParam ? { month: monthParam } : {}),
+              ...(item.value === "all" ? {} : { show: item.value }),
+            }}
             aria-current={filter === item.value ? "page" : undefined}
             className={cn(
               "rounded-full px-3 py-1 text-sm font-medium transition-colors",
@@ -267,6 +309,38 @@ function TasksPage() {
       </section>
 
       <WeeklyChart week={week} />
+
+      <ProgressCalendar
+        month={calendar}
+        previous={
+          <Link
+            to="/tasks"
+            search={monthSearch(shiftMonth(shownMonth, -1))}
+            resetScroll={false}
+            aria-label="Previous month"
+            className={calendarNavClass}
+          >
+            <ChevronLeft className="size-4" />
+          </Link>
+        }
+        next={
+          shownMonth === currentMonth ? (
+            <span aria-hidden="true" className={cn(calendarNavClass, "opacity-30")}>
+              <ChevronRight className="size-4" />
+            </span>
+          ) : (
+            <Link
+              to="/tasks"
+              search={monthSearch(shiftMonth(shownMonth, 1))}
+              resetScroll={false}
+              aria-label="Next month"
+              className={calendarNavClass}
+            >
+              <ChevronRight className="size-4" />
+            </Link>
+          )
+        }
+      />
     </main>
   );
 }

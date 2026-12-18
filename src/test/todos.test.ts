@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildMonth,
   buildWeek,
   cleanTitle,
   countRemaining,
   filterTodos,
   MAX_TITLE_LENGTH,
+  resolveMonth,
+  shiftMonth,
 } from "@/lib/todos";
 
 const todos = [
@@ -63,5 +66,53 @@ describe("weekly productivity graph", () => {
       today,
     );
     expect(week.map((d) => d.completed)).toEqual([0, 0, 0, 1, 0, 0, 3]);
+  });
+});
+
+describe("daily progress calendar", () => {
+  const today = new Date(2026, 11, 17); // Thu 17 Dec 2026
+
+  it("lays out every day of the month starting the week on Monday", () => {
+    const month = buildMonth([], "2026-12", today);
+    expect(month.title).toBe("December 2026");
+    expect(month.days).toHaveLength(31);
+    expect(month.leadingBlanks).toBe(1); // 1 Dec 2026 is a Tuesday
+    expect(month.from).toBe("2026-12-01");
+    expect(month.to).toBe("2026-12-31");
+  });
+
+  it("puts completed counts on their days and totals the month", () => {
+    const month = buildMonth(
+      [
+        { day: "2026-12-17", completed: 3 },
+        { day: "2026-12-02", completed: 2 },
+        { day: "2026-11-30", completed: 9 },
+      ],
+      "2026-12",
+      today,
+    );
+    expect(month.days[16]?.completed).toBe(3);
+    expect(month.days[1]?.completed).toBe(2);
+    expect(month.total).toBe(5);
+    expect(month.activeDays).toBe(2);
+  });
+
+  it("marks today and the days after it", () => {
+    const month = buildMonth([], "2026-12", today);
+    expect(month.days[16]?.isToday).toBe(true);
+    expect(month.days[16]?.isFuture).toBe(false);
+    expect(month.days[17]?.isFuture).toBe(true);
+  });
+
+  it("moves between months across a year boundary", () => {
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(shiftMonth("2025-12", 1)).toBe("2026-01");
+  });
+
+  it("falls back to the current month for a bad or future month", () => {
+    expect(resolveMonth(undefined, today)).toBe("2026-12");
+    expect(resolveMonth("nonsense", today)).toBe("2026-12");
+    expect(resolveMonth("2027-03", today)).toBe("2026-12");
+    expect(resolveMonth("2026-10", today)).toBe("2026-10");
   });
 });

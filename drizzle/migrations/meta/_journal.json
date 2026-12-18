@@ -15,6 +15,13 @@
       "when": 1797528889058,
       "tag": "0001_todos_completed_at_weekly_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797603879908,
+      "tag": "0002_todos_completed_in_range",
+      "breakpoints": true
     }
   ]
 }
